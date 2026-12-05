@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PliwLoader</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <span class="logo">P.</span>
+        <div>
+          <h1>PliwLoader</h1>
+          <div id="status-pill" class="status offline">Checking...</div>
+        </div>
+      </div>
+      <button id="lang-btn" class="lang-btn">EN</button>
+    </header>
+
+    <section class="actions">
+      <button id="btn-video" class="primary-btn"></button>
+      <button id="btn-audio" class="secondary-btn"></button>
+    </section>
+
+    <section class="media-section">
+      <h2 id="detected-title"></h2>
+      <div id="media-list" class="media-list"></div>
+    </section>
+
+    <section class="settings">
+      <label class="toggle-row">
+        <span id="lbl-floating"></span>
+        <input type="checkbox" id="toggle-floating" />
+      </label>
+      <label class="toggle-row">
+        <span id="lbl-intercept"></span>
+        <input type="checkbox" id="toggle-intercept" />
+      </label>
+    </section>
+
+    <div id="feedback" class="feedback"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
