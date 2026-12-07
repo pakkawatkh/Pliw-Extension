@@ -23,6 +23,27 @@ h1 { font-size: 15px; font-weight: 700; }
   background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);
   color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
 }
+.quick-switch { display: block; }
+.switch-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(37,99,235,0.14));
+  border: 1px solid rgba(56,189,248,0.28);
+  border-radius: 10px; padding: 9px 11px; cursor: pointer;
+}
+.switch-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
+.switch-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+.ios-toggle {
+  appearance: none; width: 38px; height: 22px; border-radius: 999px;
+  background: rgba(255,255,255,0.2); position: relative; cursor: pointer;
+  transition: background 0.18s ease; flex-shrink: 0;
+}
+.ios-toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  transition: transform 0.18s ease;
+}
+.ios-toggle:checked { background: #0ea5e9; }
+.ios-toggle:checked::after { transform: translateX(16px); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .primary-btn, .secondary-btn {
   border: none; border-radius: 8px; padding: 9px 10px; font-size: 12px;

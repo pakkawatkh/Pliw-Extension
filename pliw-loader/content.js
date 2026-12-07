@@ -11,6 +11,7 @@
   let modalHost = null;
   let menuOpen = false;
   let activeMediaEl = null;
+  let userDraggedPosition = false;
 
   const t = (th, en) => (settings.language === "en" ? en : th);
 
@@ -82,17 +83,17 @@
   }
 
   function repositionAboveVideo() {
-    if (!hostEl) return;
+    if (!hostEl || userDraggedPosition) return;
     const media = activeMediaEl || document.querySelector("video");
     if (!media) return;
     const rect = media.getBoundingClientRect();
     if (rect.width >= 160 && rect.height >= 90 && rect.bottom > 0 && rect.top < window.innerHeight) {
-      // Dock cleanly ABOVE the top edge of the video so it never covers video content
-      const pillHeight = 32;
-      const topPos = Math.max(6, Math.round(rect.top - pillHeight - 6));
-      const rightPos = Math.max(10, Math.round(window.innerWidth - rect.right));
+      const pillHeight = 36;
+      const topPos = Math.max(8, Math.round(rect.top - pillHeight - 6));
+      const leftPos = Math.max(10, Math.min(window.innerWidth - 200, Math.round(rect.right - 185)));
       hostEl.style.top = `${topPos}px`;
-      hostEl.style.right = `${rightPos}px`;
+      hostEl.style.left = `${leftPos}px`;
+      hostEl.style.right = "auto";
     }
   }
 
@@ -101,32 +102,52 @@
 
     hostEl = document.createElement("div");
     hostEl.id = "pliwloader-floating-host";
-    hostEl.style.cssText = "position:fixed;top:10px;right:14px;z-index:2147483646;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;";
+    hostEl.style.cssText = "position:fixed;top:14px;right:18px;z-index:2147483646;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;";
     shadow = hostEl.attachShadow({ mode: "closed" });
 
     shadow.innerHTML = `
       <style>
         .wrap { position: relative; display: flex; flex-direction: column; align-items: flex-end; }
         .pill {
-          display: inline-flex; align-items: center; gap: 6px;
-          background: rgba(18, 22, 32, 0.92); color: #fff;
-          border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
-          padding: 5px 11px; font-size: 12px; font-weight: 600;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.32); backdrop-filter: blur(10px);
-          cursor: pointer; user-select: none; transition: transform 0.15s ease, background 0.15s ease;
+          display: inline-flex; align-items: center; gap: 7px;
+          background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 58%, #1d4ed8 100%);
+          color: #fff;
+          border: 1px solid rgba(255,255,255,0.34); border-radius: 999px;
+          padding: 7px 12px 7px 10px; font-size: 12.5px; font-weight: 700;
+          letter-spacing: -0.1px;
+          box-shadow: 0 8px 24px rgba(37, 99, 235, 0.48), 0 2px 6px rgba(0,0,0,0.28);
+          cursor: grab; user-select: none;
+          transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
         }
-        .pill:hover { background: rgba(0, 122, 255, 0.96); transform: translateY(-1px); }
-        .dot { width: 7px; height: 7px; border-radius: 50%; background: #34C759; }
+        .pill:hover {
+          transform: translateY(-1px) scale(1.02);
+          box-shadow: 0 10px 28px rgba(14, 165, 233, 0.58), 0 3px 10px rgba(0,0,0,0.32);
+          filter: brightness(1.06);
+        }
+        .pill.dragging { cursor: grabbing; transform: scale(1.03); opacity: 0.94; }
+        .grip {
+          display: inline-flex; opacity: 0.72; font-size: 11px; letter-spacing: -1px;
+          padding-right: 1px;
+        }
+        .dl-ico {
+          width: 18px; height: 18px; border-radius: 50%;
+          background: rgba(255,255,255,0.22);
+          display: inline-flex; align-items: center; justify-content: center;
+          font-size: 11px; font-weight: 900;
+        }
         .close {
-          margin-left: 2px; opacity: 0.65; font-size: 13px; padding: 0 3px;
-          border-radius: 50%; cursor: pointer;
+          margin-left: 3px; width: 18px; height: 18px; border-radius: 50%;
+          display: inline-flex; align-items: center; justify-content: center;
+          background: rgba(0,0,0,0.22); color: rgba(255,255,255,0.92);
+          font-size: 13px; line-height: 1; cursor: pointer;
+          transition: background 0.12s ease;
         }
-        .close:hover { opacity: 1; background: rgba(255,255,255,0.2); }
+        .close:hover { background: rgba(239, 68, 68, 0.92); color: #fff; }
         .menu {
-          margin-top: 6px; width: 260px; background: rgba(20, 24, 34, 0.96);
-          color: #f5f7fa; border: 1px solid rgba(255,255,255,0.14);
-          border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-          backdrop-filter: blur(14px); display: none;
+          margin-top: 8px; width: 272px; background: rgba(16, 20, 30, 0.97);
+          color: #f5f7fa; border: 1px solid rgba(56,189,248,0.28);
+          border-radius: 13px; padding: 6px; box-shadow: 0 14px 36px rgba(0,0,0,0.52);
+          backdrop-filter: blur(16px); display: none; max-height: 320px; overflow-y: auto;
         }
         .menu.open { display: block; }
         .item {
@@ -135,22 +156,23 @@
           padding: 8px 10px; border-radius: 8px; text-align: left;
           font-size: 12px; cursor: pointer;
         }
-        .item:hover { background: rgba(255,255,255,0.12); }
+        .item:hover { background: rgba(56,189,248,0.18); }
         .badge {
-          font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
-          background: rgba(0,122,255,0.25); color: #66B2FF; flex-shrink: 0;
+          font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+          background: rgba(14,165,233,0.25); color: #7dd3fc; flex-shrink: 0;
         }
         .sep { height: 1px; background: rgba(255,255,255,0.1); margin: 4px 6px; }
         .toast {
-          margin-top: 6px; padding: 6px 10px; border-radius: 8px; font-size: 11px;
-          background: rgba(20,24,34,0.95); color: #fff; border: 1px solid rgba(255,255,255,0.15);
-          display: none;
+          margin-top: 6px; padding: 7px 11px; border-radius: 9px; font-size: 11.5px; font-weight: 600;
+          background: rgba(16,20,30,0.96); color: #fff; border: 1px solid rgba(56,189,248,0.3);
+          box-shadow: 0 6px 18px rgba(0,0,0,0.35); display: none;
         }
         .toast.show { display: block; }
       </style>
       <div class="wrap">
-        <div class="pill" id="pliw-pill">
-          <span class="dot"></span>
+        <div class="pill" id="pliw-pill" title="Drag to move · Click to download">
+          <span class="grip" aria-hidden="true">⋮⋮</span>
+          <span class="dl-ico" aria-hidden="true">↓</span>
           <span id="pliw-label"></span>
           <span class="close" id="pliw-close" title="Hide">×</span>
         </div>
@@ -159,10 +181,56 @@
       </div>
     `;
 
-    shadow.getElementById("pliw-label").textContent = `PliwLoader • ${t("ดาวน์โหลด", "Download")}`;
+    shadow.getElementById("pliw-label").textContent = `Pliw Loader • ${t("ดาวน์โหลด", "Download")}`;
 
-    shadow.getElementById("pliw-pill").addEventListener("click", (e) => {
+    // Drag-to-move support with click-vs-drag threshold
+    const pillEl = shadow.getElementById("pliw-pill");
+    let isDragging = false;
+    let movedDuringDrag = false;
+    let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    pillEl.addEventListener("mousedown", (e) => {
+      if (e.target.id === "pliw-close" || e.button !== 0) return;
+      isDragging = true;
+      movedDuringDrag = false;
+      const rect = hostEl.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      pillEl.classList.add("dragging");
+      e.preventDefault();
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging || !hostEl) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        movedDuringDrag = true;
+        userDraggedPosition = true;
+      }
+      if (movedDuringDrag) {
+        const nextLeft = Math.max(6, Math.min(window.innerWidth - 140, origLeft + dx));
+        const nextTop = Math.max(6, Math.min(window.innerHeight - 44, origTop + dy));
+        hostEl.style.left = `${Math.round(nextLeft)}px`;
+        hostEl.style.top = `${Math.round(nextTop)}px`;
+        hostEl.style.right = "auto";
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!isDragging) return;
+      isDragging = false;
+      pillEl.classList.remove("dragging");
+    });
+
+    pillEl.addEventListener("click", (e) => {
       if (e.target.id === "pliw-close") return;
+      if (movedDuringDrag) {
+        movedDuringDrag = false;
+        return;
+      }
       menuOpen = !menuOpen;
       shadow.getElementById("pliw-menu").classList.toggle("open", menuOpen);
       if (menuOpen) {
@@ -184,6 +252,22 @@
     document.documentElement.appendChild(hostEl);
   }
 
+  // Listen for instant ON/OFF toggle from extension popup without page refresh
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === "SET_FLOATING_VISIBLE") {
+      settings.floatingButtonEnabled = Boolean(msg.enabled);
+      if (!settings.floatingButtonEnabled) {
+        hostEl?.remove();
+        hostEl = null;
+      } else {
+        dismissedOnPage = false;
+        ensureFloatingPill();
+        renderDropdown();
+        repositionAboveVideo();
+      }
+    }
+  });
+
   function showToast(text) {
     if (!shadow) return;
     const toast = shadow.getElementById("pliw-toast");
@@ -192,7 +276,7 @@
     setTimeout(() => toast.classList.remove("show"), 2800);
   }
 
-  // In-page IDM-style Popup Dialog (stays right inside the browser tab, no app window switch!)
+  // In-page Popup Dialog (stays right inside the browser tab, no app window switch!)
   function openInPageDownloadPopup(payload) {
     menuOpen = false;
     shadow?.getElementById("pliw-menu")?.classList.remove("open");
@@ -382,7 +466,7 @@
 
     const formats = cachedProbeData?.formats || [];
     if (formats.length > 0) {
-      // Show EVERY available resolution & audio format directly in the IDM dropdown!
+      // Show EVERY available resolution & audio format directly in the dropdown!
       for (const f of formats) {
         const isAudio = Boolean(f.isAudioOnly || f.id === "audio-mp3" || f.id === "audio-m4a");
         const sizeBadge = f.fileSizeBytes

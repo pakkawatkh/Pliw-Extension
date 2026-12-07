@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PliwLoader — IDM-Style Download Catcher",
-  "short_name": "PliwLoader",
-  "version": "1.0.0",
+  "name": "Pliw Loader — High-Speed Download Catcher",
+  "short_name": "Pliw Loader",
+  "version": "1.0.1",
   "description": "Floating Download button on web videos & music, media sniffer, and high-speed download handoff to PliwLoader for macOS.",
   "permissions": [
     "webRequest",
@@ -28,7 +28,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "PliwLoader",
+    "default_title": "Pliw Loader",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

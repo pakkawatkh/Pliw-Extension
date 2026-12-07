@@ -12,7 +12,8 @@ function applyLabels() {
   document.getElementById("btn-video").textContent = t("โหลดวิดีโอหน้านี้", "Download Video");
   document.getElementById("btn-audio").textContent = t("โหลดเพลง (MP3)", "Download MP3");
   document.getElementById("detected-title").textContent = t("สื่อที่ตรวจพบในแท็บนี้", "Detected Media on Tab");
-  document.getElementById("lbl-floating").textContent = t("แสดงปุ่มลอยบนวิดีโอ (แบบ IDM)", "Floating Download Button (IDM)");
+  document.getElementById("lbl-floating").textContent = t("ปุ่มลอยบนหน้าวิดีโอ", "Floating Download Button");
+  document.getElementById("lbl-floating-sub").textContent = t("เปิด/ปิดได้ทันที • ลากย้ายตำแหน่งได้", "Toggle instantly · Drag to move");
   document.getElementById("lbl-intercept").textContent = t("ดักจับไฟล์ดาวน์โหลดขนาดใหญ่ (≥ 5 MB)", "Intercept Large Downloads (≥ 5 MB)");
 }
 
@@ -120,7 +121,11 @@ document.getElementById("lang-btn").addEventListener("click", async () => {
 });
 
 document.getElementById("toggle-floating").addEventListener("change", async (e) => {
-  await chrome.runtime.sendMessage({ type: "UPDATE_SETTINGS", settings: { floatingButtonEnabled: e.target.checked } });
+  const enabled = e.target.checked;
+  await chrome.runtime.sendMessage({ type: "UPDATE_SETTINGS", settings: { floatingButtonEnabled: enabled } });
+  if (activeTab?.id != null) {
+    chrome.tabs.sendMessage(activeTab.id, { type: "SET_FLOATING_VISIBLE", enabled }).catch(() => {});
+  }
 });
 
 document.getElementById("toggle-intercept").addEventListener("change", async (e) => {
